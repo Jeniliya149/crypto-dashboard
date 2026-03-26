@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard</title>
+
+<style>
+body {
+    margin: 0;
+    display: flex;
+    font-family: 'Segoe UI';
+}
+
+/* Sidebar */
+.sidebar {
+    width: 220px;
+    background: #2d3748;
+    color: white;
+    height: 100vh;
+    padding: 20px;
+}
+
+.sidebar h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.sidebar button {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: none;
+    background: #4a5568;
+    color: white;
+    cursor: pointer;
+    border-radius: 8px;
+}
+
+.sidebar button:hover {
+    background: #667eea;
+}
+
+/* Sections */
+.section {
+    display: none;
+    width: 100%;
+}
+
+.active {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* COMMON UI */
+.wrapper { display: flex; gap: 30px; }
+
+.container {
+    background: white;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    width: 400px;
+    text-align: center;
+}
+
+textarea, input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: none;
+    background: #f3f4f6;
+}
+
+.output {
+    margin-top: 10px;
+    padding: 10px;
+    background: #f9fafb;
+    border-radius: 8px;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h2>📊 Dashboard</h2>
+    <button onclick="show('caesar')">Caesar Cipher</button>
+    <button onclick="show('rc4')">RC4</button>
+    <button onclick="show('dh')">Diffie-Hellman</button>
+</div>
+
+<!-- ================= CAESAR ================= -->
+<div id="caesar" class="section active">
+<div class="wrapper">
+
+<div class="container">
+<h2>🔐 Encryption</h2>
+<textarea id="encText" placeholder="Enter plaintext "></textarea>
+<input type="number" id="encShift" placeholder="Enter shift key ">
+<button onclick="encrypt()">Encrypt</button>
+<div class="output" id="encResult"></div>
+</div>
+
+<div class="container">
+<h2>🔓 Decryption</h2>
+<textarea id="decText" placeholder="Enter ciphertext "></textarea>
+<input type="number" id="decShift" placeholder="Enter same shift key">
+<button onclick="decrypt()">Decrypt</button>
+<div class="output" id="decResult"></div>
+</div>
+
+</div>
+</div>
+
+<!-- ================= RC4 ================= -->
+<div id="rc4" class="section">
+<div class="container">
+<h2>RC4 Cipher</h2>
+
+<input id="S_rc4" placeholder="Enter S array (e.g., 0 1 2 3 4 5 6 7)">
+<input id="K_rc4" placeholder="Enter Key (e.g., 2 5 1 or abc)">
+<input id="data_rc4" placeholder="Enter Plaintext/Ciphertext (e.g., 3 1 4 1)">
+
+<select id="mode_rc4">
+<option value="encrypt">Encrypt</option>
+<option value="decrypt">Decrypt</option>
+</select>
+
+<button onclick="runRC4()">Run RC4</button>
+
+<div class="output" id="result_rc4"></div>
+</div>
+</div>
+
+<!-- ================= DH ================= -->
+<div id="dh" class="section">
+<div class="container">
+<h2>🔐 Diffie-Hellman</h2>
+
+<input id="q_dh" placeholder="Enter prime number q ">
+<input id="alpha_dh" placeholder="Enter primitive root α ">
+<input id="xa_dh" placeholder="Enter private key Xa ">
+<input id="xb_dh" placeholder="Enter private key Xb ">
+
+<button onclick="calculate()">Generate Shared Key</button>
+
+<div class="output" id="result_dh"></div>
+</div>
+</div>
+
+<script>
+
+/* SWITCH */
+function show(id){
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+}
+
+/* ===== CAESAR ===== */
+function encrypt() {
+let text = encText.value;
+let shift = parseInt(encShift.value);
+let result = "";
+for (let i = 0; i < text.length; i++) {
+let char = text[i];
+if (char.match(/[a-z]/i)) {
+let code = text.charCodeAt(i);
+if (code >= 65 && code <= 90)
+char = String.fromCharCode(((code - 65 + shift) % 26 + 26) % 26 + 65);
+else if (code >= 97 && code <= 122)
+char = String.fromCharCode(((code - 97 + shift) % 26 + 26) % 26 + 97);
+}
+result += char;
+}
+encResult.innerText = result;
+}
+
+function decrypt() {
+let text = decText.value;
+let shift = parseInt(decShift.value);
+let result = "";
+for (let i = 0; i < text.length; i++) {
+let char = text[i];
+if (char.match(/[a-z]/i)) {
+let code = text.charCodeAt(i);
+if (code >= 65 && code <= 90)
+char = String.fromCharCode(((code - 65 - shift) % 26 + 26) % 26 + 65);
+else if (code >= 97 && code <= 122)
+char = String.fromCharCode(((code - 97 - shift) % 26 + 26) % 26 + 97);
+}
+result += char;
+}
+decResult.innerText = result;
+}
+
+/* ===== RC4 ===== */
+function convertInput(str){
+let p=str.trim().split(" ");
+if(p.every(x=>!isNaN(x))) return p.map(Number);
+return str.split("").map(c=>c.charCodeAt(0));
+}
+
+function runRC4(){
+let S=document.getElementById("S_rc4").value.trim().split(" ").map(Number);
+let K=convertInput(document.getElementById("K_rc4").value);
+let data=convertInput(document.getElementById("data_rc4").value);
+
+let n=S.length;
+let T=[];
+for(let i=0;i<n;i++) T[i]=K[i%K.length];
+
+let j=0;
+for(let i=0;i<n;i++){
+j=(j+S[i]+T[i])%n;
+[S[i],S[j]]=[S[j],S[i]];
+}
+
+let i=0; j=0;
+let output=[];
+for(let x=0;x<data.length;x++){
+i=(i+1)%n;
+j=(j+S[i])%n;
+[S[i],S[j]]=[S[j],S[i]];
+let t=(S[i]+S[j])%n;
+let k=S[t];
+output.push(data[x]^k);
+}
+
+document.getElementById("result_rc4").innerText =
+"C = [ " + output.join(" ") + " ]";
+}
+
+/* ===== DIFFIE ===== */
+function modExp(base,exp,mod){
+let result=1;
+base%=mod;
+while(exp>0){
+if(exp%2===1) result=(result*base)%mod;
+exp=Math.floor(exp/2);
+base=(base*base)%mod;
+}
+return result;
+}
+
+function calculate(){
+let q=parseInt(q_dh.value);
+let alpha=parseInt(alpha_dh.value);
+let xa=parseInt(xa_dh.value);
+let xb=parseInt(xb_dh.value);
+
+let YA=modExp(alpha,xa,q);
+let YB=modExp(alpha,xb,q);
+
+let K1=modExp(YB,xa,q);
+let K2=modExp(YA,xb,q);
+
+result_dh.innerHTML =
+"YA = "+YA+"<br>YB = "+YB+"<br>K1 = "+K1+"<br>K2 = "+K2+"<br><b>Final Shared Key = "+K1+"</b>";
+}
+
+</script>
+
+</body>
+</html>
